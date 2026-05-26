@@ -265,6 +265,85 @@ TRANSLATIONS = [
     ('projectSettings:"this project (shared)"',
      'projectSettings:"本项目 (共享)"', 1),
     ('session:"this session"',          'session:"本会话"',                 1),
+
+    # ---- Fork / Rewind 下拉菜单 ----
+    ('"Fork conversation from here"',   '"从此处分叉对话"',                 1),
+    ('"Rewind code to here"',           '"将代码回退到此处"',               1),
+    ('"Fork conversation and rewind code"',
+     '"分叉对话并回退代码"',             1),
+
+    # ---- Fork / Rewind 对话框 ----
+    ('"Fork and rewind"',               '"分叉并回退"',                     1),
+    ('"Rewind code"',                   '"回退代码"',                       1),
+    ('J?"Continue":"回退"',             'J?"继续":"回退"',                  1),
+    ('"A new forked conversation will be created after rewinding."',
+     '"回退后将创建一个新的分叉对话。"', 1),
+    ('"The code "',                     '"代码 "',                          1),
+    ('"has not changed"',               '"未变更"',                         1),
+    ('", so no code will be restored."',
+     '",因此不会还原任何代码。"',       1),
+    ('"Rewinding does not affect files edited manually or via bash."',
+     '"回退不会影响手动或通过 bash 编辑的文件。"', 1),
+]
+
+
+# ============================================================
+# package.json - 仅替换 description / markdownDescription / enumDescriptions
+# (setting key 自动派生的标题如 "Preferred Location" 不在 package.json 里, 不汉化)
+# ============================================================
+PACKAGE_TRANSLATIONS = [
+    # ---- 环境变量子字段 ----
+    ('"description": "Environment variable name"',
+     '"description": "环境变量名"',     1),
+    ('"description": "Environment variable value"',
+     '"description": "环境变量值"',     1),
+
+    # ---- 各 setting 的 description ----
+    ('"description": "Environment variables to set when launching Claude.\\n\\nPrefer setting environment variables in Claude\'s settings.json.\\nSee documentation: https://code.claude.com/docs/en/settings"',
+     '"description": "启动 Claude 时设置的环境变量。\\n\\n推荐在 Claude 的 settings.json 中设置环境变量。\\n参见文档:https://code.claude.com/docs/en/settings"', 1),
+
+    ('"description": "Launch Claude in the terminal instead of the native UI."',
+     '"description": "在终端中启动 Claude,而不是使用原生界面。"', 1),
+
+    ('"description": "Allow bypass permissions mode. Recommended only for sandboxes with no internet access."',
+     '"description": "允许使用跳过权限确认模式。仅推荐在无网络访问的沙箱中使用。"', 1),
+
+    ('"description": "Executable path used to launch the Claude process."',
+     '"description": "用于启动 Claude 进程的可执行文件路径。"', 1),
+
+    ('"description": "Respect .gitignore files when performing file searches. Tip: You can still filter by other exclusion patterns in .ignore when this is disabled."',
+     '"description": "执行文件搜索时遵循 .gitignore 文件。提示:禁用后仍可在 .ignore 中使用其他排除规则进行过滤。"', 1),
+
+    ('"description": "Initial permission mode for new conversations."',
+     '"description": "新对话的初始权限模式。"', 1),
+
+    ('"description": "When true, never prompt for login/authentication in the extension. Used when authentication is handled externally."',
+     '"description": "为 true 时,扩展永远不会提示登录/认证。用于外部处理认证的场景。"', 1),
+
+    ('"description": "Automatically save files before Claude reads or writes them."',
+     '"description": "Claude 读写文件前自动保存。"', 1),
+
+    ('"description": "When enabled, use Ctrl/Cmd+Enter to send prompts instead of just Enter. This allows Enter to create new lines."',
+     '"description": "启用后,使用 Ctrl/Cmd+Enter 发送消息,Enter 用于换行。"', 1),
+
+    ('"description": "Where Claude opens by default. This setting updates automatically when you open Claude in a new location."',
+     '"description": "Claude 默认打开的位置。在新位置打开 Claude 时此设置会自动更新。"', 1),
+
+    ('"description": "Use the Cmd/Ctrl+N keyboard shortcut to start a new conversation when Claude is focused."',
+     '"description": "Claude 处于焦点时,使用 Cmd/Ctrl+N 快捷键开启新对话。"', 1),
+
+    ('"description": "Use Cmd/Ctrl+Shift+T to reopen the most recently closed Claude session tab. Only intercepts the shortcut when a Claude tab was the last thing closed; otherwise falls through to VS Code\'s normal reopen-closed-editor behavior."',
+     '"description": "使用 Cmd/Ctrl+Shift+T 重新打开最近关闭的 Claude 会话标签。仅当最近关闭的是 Claude 标签时拦截此快捷键;否则按 VS Code 的默认行为处理。"', 1),
+
+    ('"description": "Hide the onboarding checklist in Claude Code."',
+     '"description": "隐藏 Claude Code 的新手引导清单。"', 1),
+
+    ('"markdownDescription": "Automatically activate the workspace\'s Python environment when running Claude. Requires the [Python](https://marketplace.visualstudio.com/items?itemName=ms-python.python) extension."',
+     '"markdownDescription": "运行 Claude 时自动激活工作区的 Python 环境。需要安装 [Python](https://marketplace.visualstudio.com/items?itemName=ms-python.python) 扩展。"', 1),
+
+    # ---- enumDescriptions (preferredLocation 下拉选项) ----
+    ('"Sidebar (Right)"',               '"侧边栏 (右侧)"',                  1),
+    ('"Panel (New Tab)"',               '"面板 (新标签页)"',                1),
 ]
 
 
@@ -297,24 +376,37 @@ def webview_paths(ext: Path) -> tuple[Path, Path]:
     return js, bak
 
 
+def targets(ext: Path) -> list[tuple[str, Path, Path, list]]:
+    """返回所有需要处理的目标文件: (显示名, 文件, 备份, 翻译表)。"""
+    return [
+        ("webview/index.js", *webview_paths(ext), TRANSLATIONS),
+        ("package.json",
+         ext / "package.json",
+         ext / "package.json.bak",
+         PACKAGE_TRANSLATIONS),
+    ]
+
+
 # ============================================================
 # 三个操作: apply / restore / status
 # ============================================================
-def apply(ext: Path) -> int:
-    js, bak = webview_paths(ext)
+def _apply_one(name: str, target: Path, bak: Path, table: list) -> tuple[int, list]:
+    """对单个文件应用翻译。返回 (已应用数, 跳过列表)。"""
+    if not target.exists():
+        print(f"[跳过] {name} 不存在")
+        return 0, []
 
     if not bak.exists():
-        shutil.copy2(js, bak)
-        print(f"[备份] 已生成: {bak.name}")
+        shutil.copy2(target, bak)
+        print(f"[备份] {name} -> {bak.name}")
     else:
-        shutil.copy2(bak, js)
-        print(f"[备份] 检测到已有备份,先从备份还原再汉化 (保证可重复执行)")
+        shutil.copy2(bak, target)
 
-    data = js.read_text(encoding="utf-8")
+    data = target.read_text(encoding="utf-8")
 
     applied = 0
     skipped: list[tuple[str, int, int]] = []
-    for needle, repl, expected in TRANSLATIONS:
+    for needle, repl, expected in table:
         actual = data.count(needle)
         if actual == expected and expected > 0:
             data = data.replace(needle, repl)
@@ -322,49 +414,75 @@ def apply(ext: Path) -> int:
         else:
             skipped.append((needle, expected, actual))
 
-    js.write_text(data, encoding="utf-8")
+    target.write_text(data, encoding="utf-8")
+    return applied, skipped
 
-    print(f"\n[完成] 应用 {applied} 处,跳过 {len(skipped)} 处")
-    if skipped:
+
+def apply(ext: Path) -> int:
+    print("[备份] 检测到已有备份,先从备份还原再汉化 (保证可重复执行)\n")
+
+    total_applied = 0
+    total_skipped: list[tuple[str, str, int, int]] = []
+    for name, target, bak, table in targets(ext):
+        applied, skipped = _apply_one(name, target, bak, table)
+        print(f"  {name}: 应用 {applied} 处,跳过 {len(skipped)} 处")
+        total_applied += applied
+        for n, e, a in skipped:
+            total_skipped.append((name, n, e, a))
+
+    print(f"\n[完成] 共应用 {total_applied} 处,跳过 {len(total_skipped)} 处")
+    if total_skipped:
         print("\n[跳过的字符串 - 可能是插件版本已变化]:")
-        for n, e, a in skipped[:8]:
+        for name, n, e, a in total_skipped[:8]:
             preview = n if len(n) <= 60 else n[:57] + "..."
-            print(f"  expected={e} actual={a}  {preview}")
-        if len(skipped) > 8:
-            print(f"  ... 还有 {len(skipped) - 8} 条")
+            print(f"  [{name}] expected={e} actual={a}  {preview}")
+        if len(total_skipped) > 8:
+            print(f"  ... 还有 {len(total_skipped) - 8} 条")
         print("\n(跳过的不会影响已应用的汉化,只是这几条对当前插件版本失效。)")
 
-    print("\n下一步: 在 VS Code 中按 Ctrl+Shift+P,运行 'Developer: Reload Window'")
+    print("\n下一步:")
+    print("  - 仅 webview 改动: 在 VS Code 中 Ctrl+Shift+P -> 'Developer: Reload Window'")
+    print("  - package.json 改动: 需完全退出 VS Code 再重新打开 (Reload Window 不够)")
     return 0
 
 
 def restore(ext: Path) -> int:
-    js, bak = webview_paths(ext)
-    if not bak.exists():
-        print(f"[错误] 找不到备份文件: {bak}")
-        print("       该插件没有被本工具汉化过 (或备份已被删除)。")
+    restored_any = False
+    for name, target, bak, _ in targets(ext):
+        if not bak.exists():
+            print(f"[跳过] {name}: 没有备份")
+            continue
+        shutil.copy2(bak, target)
+        print(f"[还原] {name} <- {bak.name}")
+        restored_any = True
+
+    if not restored_any:
+        print("\n[错误] 没有找到任何备份文件,该插件可能从未被本工具汉化过。")
         return 1
-    shutil.copy2(bak, js)
-    print(f"[还原] 已从 {bak.name} 还原 {js.name}")
-    print("\n下一步: 在 VS Code 中按 Ctrl+Shift+P,运行 'Developer: Reload Window'")
+
+    print("\n下一步: 完全退出 VS Code 再重新打开 (确保 package.json 的改动生效)")
     return 0
 
 
 def status(ext: Path) -> int:
-    js, bak = webview_paths(ext)
-    print(f"插件目录: {ext}")
-    print(f"index.js:     {js.stat().st_size:,} 字节")
-    if bak.exists():
-        print(f"index.js.bak: {bak.stat().st_size:,} 字节 (已备份)")
-    else:
-        print("index.js.bak: 不存在 (从未被汉化过)")
+    print(f"插件目录: {ext}\n")
 
     sample_zh = "切换 Claude 焦点"
-    data = js.read_text(encoding="utf-8")
-    if sample_zh in data:
-        print("\n当前状态: 已汉化")
-    else:
-        print("\n当前状态: 原版英文")
+    for name, target, bak, _ in targets(ext):
+        if not target.exists():
+            print(f"  {name}: (不存在)")
+            continue
+        size = target.stat().st_size
+        bak_info = f"已备份 ({bak.stat().st_size:,} 字节)" if bak.exists() else "未备份"
+        print(f"  {name}: {size:,} 字节, {bak_info}")
+
+    js, _ = webview_paths(ext)
+    if js.exists():
+        data = js.read_text(encoding="utf-8")
+        if sample_zh in data:
+            print("\n当前状态: 已汉化")
+        else:
+            print("\n当前状态: 原版英文")
     return 0
 
 
